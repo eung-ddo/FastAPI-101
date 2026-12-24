@@ -1,0 +1,21 @@
+[project]
+name = "fastapi-study"
+version = "0.1.0"
+description = "단계별 FastAPI 백엔드 실습"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.168.4,<1",
+    "pydantic>=2.10,<3",
+    "sqlalchemy>=2.0,<3",
+    "sqlmodel>=0.0.24,<0.1",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2,<3",
+    "pytest>=8,<10",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

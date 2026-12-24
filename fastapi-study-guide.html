@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>FastAPI 백엔드 학습 가이드</title>
+<script>
+  const themeKey = "fastapi-study-guide-theme";
+  const themeRoot = document.documentElement;
+  const themes = ["light", "dark"];
+  try {
+    const savedTheme = localStorage.getItem(themeKey);
+    if (themes.includes(savedTheme)) themeRoot.dataset.theme = savedTheme;
+  } catch {
+    // The system theme still works when browser storage is unavailable.
+  }
+</script>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#f7f8f3, #101a17);
+    --surface: light-dark(#fff, #182620);
+    --ink: light-dark(#172e27, #e5f1e9);
+    --muted: light-dark(#4c6259, #b6cbc0);
+    --line: light-dark(#d9e3db, #365047);
+    --green: light-dark(#17624d, #9adbbc);
+    --mint: light-dark(#dff0e5, #233f33);
+    --inline-code: light-dark(#edf2ed, #263a32);
+    --command: light-dark(#edf4ee, #20332a);
+    --command-line: light-dark(#dce8df, #375247);
+    --control-line: light-dark(#a5c4b1, #648b78);
+    --control-hover: light-dark(#dceee2, #284638);
+    --check-line: light-dark(#4c896d, #75b79a);
+    --check-heading: light-dark(#164836, #b4edce);
+    --review: light-dark(#e6efe5, #21362c);
+    --focus: light-dark(#328b70, #a2e5bb);
+    --dark: #132e27;
+    --lime: #c8ef96;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  a { color: var(--green); text-underline-offset: .2em; }
+  :is(a, button, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+  h1, h2, h3, p, pre { margin: 0; }
+  code { font-family: var(--mono); font-size: .9em; word-break: normal; }
+  p code, li code, td code { background: var(--inline-code); padding: .13em .27em; border-radius: 4px; }
+  .shell { width: min(1160px, 100% - 64px); margin-inline: auto; }
+  .hero {
+    background: radial-gradient(ellipse at 92% 14%, #245446, transparent 55%), var(--dark);
+    color: #f4f9f2;
+    padding: 16px 0 clamp(42px, 7vw, 86px);
+  }
+  .theme-picker { text-align: right; margin-bottom: clamp(18px, 3vw, 30px); }
+  .theme-picker label { color: #dceee6; margin-right: .45em; font-size: .86rem; }
+  .theme-picker select {
+    color-scheme: dark; border: 1px solid #719386; border-radius: 7px;
+    background: #193a30; color: #f4f9f2; padding: 5px 8px; font: inherit; font-size: .86rem;
+  }
+  .theme-picker select:focus-visible { outline-color: var(--lime); }
+  .hero-inner { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: clamp(28px, 6vw, 86px); align-items: center; }
+  h1 { font-size: clamp(2.5rem, 5.3vw, 4.55rem); line-height: 1.06; letter-spacing: -.055em; }
+  h1 span { display: block; color: var(--lime); }
+  .hero p { color: #d3e8df; font-size: clamp(1rem, 1.7vw, 1.18rem); margin-top: 21px; max-width: 35ch; }
+  .start-link {
+    display: inline-block; margin-top: 25px; padding: 10px 17px;
+    border-radius: 8px; background: var(--lime); color: #19322a; font-weight: 750; text-decoration: none;
+  }
+  .start-link:hover { background: #def8bb; }
+  .preview { margin: 0; min-width: 0; border: 1px solid #5d8173; background: #0d221d; border-radius: 16px; overflow: hidden; }
+  .preview figcaption {
+    padding: 12px 18px; background: #1d4036; color: #dceee6; font-size: .9rem; font-weight: 700;
+  }
+  .exchange { padding: clamp(16px, 3vw, 28px); }
+  .exchange pre { white-space: pre-wrap; font: .91rem/1.8 var(--mono); color: #dceee6; }
+  .exchange strong { color: var(--lime); }
+  .exchange pre + pre { border-top: 1px solid #35584c; margin-top: 15px; padding-top: 15px; }
+  .site { display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: clamp(26px, 5vw, 72px); padding-block: 40px 76px; }
+  .contents { position: sticky; top: 24px; align-self: start; }
+  .contents h2 { font-size: .92rem; padding-left: 12px; }
+  .contents ul { list-style: none; padding: 5px 0; margin: 0; }
+  .contents a { display: block; padding: 7px 12px; border-radius: 8px; text-decoration: none; color: var(--ink); }
+  .contents a:hover { background: var(--mint); }
+  .contents a span { color: var(--green); display: inline-block; min-width: 1.6em; font-family: var(--mono); font-size: .84em; }
+  main { min-width: 0; }
+  section { scroll-margin-top: 20px; }
+  section + section { margin-top: 22px; }
+  .setup, .lesson, .review { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: clamp(17px, 3.1vw, 35px); }
+  h2 { font-size: clamp(1.45rem, 3vw, 2.15rem); line-height: 1.2; letter-spacing: -.035em; }
+  .setup p, .review p, .intro { margin-top: 12px; color: var(--muted); }
+  .lesson-title { display: flex; align-items: baseline; gap: 12px; }
+  .step { color: var(--green); font-family: var(--mono); font-size: .94rem; font-weight: 750; letter-spacing: 0; }
+  .command {
+    margin-block: 15px; border-radius: 10px; padding: 11px 13px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;
+    background: var(--command); border: 1px solid var(--command-line);
+  }
+  .command code { white-space: pre-wrap; }
+  .copy { border: 1px solid var(--control-line); border-radius: 6px; background: var(--surface); color: var(--ink); padding: 5px 9px; cursor: pointer; font-family: inherit; font-size: .78rem; font-weight: 700; }
+  .copy:hover { background: var(--control-hover); }
+  .lesson h3 { font-size: 1rem; margin-block: 16px 4px; }
+  .steps { margin: 6px 0 0; padding-left: 1.4em; }
+  .steps li + li { margin-top: 5px; }
+  .steps li::marker { color: var(--green); font-weight: 750; }
+  .check { margin-top: 18px; padding: 12px 14px; background: var(--mint); border-left: 3px solid var(--check-line); border-radius: 0 8px 8px 0; }
+  .check strong { color: var(--check-heading); margin-right: .4em; }
+  .http { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .94rem; }
+  .http th, .http td { padding: 8px 8px 8px 0; vertical-align: top; text-align: left; border-bottom: 1px solid var(--line); }
+  .http th { color: var(--muted); font-size: .87rem; }
+  .http td:first-child { width: 54%; }
+  .review { background: var(--review); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 760px) {
+    .shell { width: min(100% - 36px, 620px); }
+    .hero-inner, .site { grid-template-columns: minmax(0, 1fr); }
+    .site { padding-top: 20px; }
+    .contents { position: static; }
+    .contents ul { display: flex; flex-wrap: wrap; gap: 4px; }
+    .contents a { border: 1px solid var(--line); padding: 5px 8px; font-size: .88rem; }
+    .contents h2 { padding-left: 0; margin-bottom: 4px; }
+  }
+  @media (max-width: 480px) {
+    .command { grid-template-columns: minmax(0, 1fr); }
+    .copy { justify-self: end; }
+  }
+  @media print {
+    :root, :root[data-theme] { color-scheme: light; background: #fff; }
+    .shell { width: 100%; }
+    .hero, .preview, .exchange pre, .hero p, h1 span { background: #fff; color: var(--ink); }
+    .hero { padding: 0 0 20px; }
+    .hero-inner, .site { display: block; }
+    .theme-picker, .contents, .start-link, .preview, .copy { display: none; }
+    .site { padding: 0; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="shell theme-picker" hidden>
+    <label for="theme">테마</label>
+    <select id="theme">
+      <option value="system">시스템 설정</option>
+      <option value="light">라이트 모드</option>
+      <option value="dark">다크 모드</option>
+    </select>
+  </div>
+  <div class="shell hero-inner">
+    <div>
+      <h1><span>FastAPI</span> 백엔드 학습 가이드</h1>
+      <p>할 일 API 하나로 첫 HTTP 응답부터 SQLite 저장과 자동 테스트까지 실습합니다.</p>
+      <a class="start-link" href="#setup">실습 시작하기 <span aria-hidden="true">↓</span></a>
+    </div>
+    <figure class="preview">
+      <figcaption>1단계에서 만나는 첫 요청과 응답</figcaption>
+      <div class="exchange">
+        <pre><strong>요청</strong>
+GET /health</pre>
+        <pre><strong>응답</strong>
+200 OK
+{"status":"ok"}</pre>
+      </div>
+    </figure>
+  </div>
+</header>
+<div class="shell site">
+  <nav class="contents" aria-label="학습 가이드 목차">
+    <h2>학습 순서</h2>
+    <ul>
+      <li><a href="#setup">환경 준비</a></li>
+      <li><a href="#hello"><span>01</span> 첫 API</a></li>
+      <li><a href="#validation"><span>02</span> 요청 검증</a></li>
+      <li><a href="#memory"><span>03</span> 메모리 CRUD</a></li>
+      <li><a href="#sqlite"><span>04</span> SQLite 저장</a></li>
+      <li><a href="#testing"><span>05</span> API 테스트</a></li>
+      <li><a href="#review">마지막 복습</a></li>
+    </ul>
+  </nav>
+  <main>
+    <section id="setup" class="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">실습 환경 준비</h2>
+      <p>저장소 루트에서 아래 명령을 한 번 실행하세요. 단계마다 30~45분 정도를 잡고, 코드를 읽어 응답을 예상한 뒤 실제 응답과 비교해 보세요.</p>
+      <div class="command"><code>uv sync --python 3.12 --locked</code></div>
+      <p>단계별 명령으로 서버를 실행한 뒤 <a href="http://127.0.0.1:8000/docs">Swagger UI 열기</a>를 누르세요. API를 펼치고 <strong>Try it out → Execute</strong> 순서로 요청을 보냅니다. 다음 단계로 넘어갈 때는 기존 서버를 <kbd>Ctrl+C</kbd>로 종료하세요.</p>
+    </section>
+
+    <section id="hello" class="lesson" aria-labelledby="hello-title">
+      <h2 class="lesson-title" id="hello-title"><span class="step">01</span> 첫 API 응답 만들기</h2>
+      <div class="command"><code>uv run uvicorn lessons.step01_hello.main:app --reload</code></div>
+      <p class="intro"><code>lessons/step01_hello/main.py</code>에서 <code>@app.get("/health")</code>가 어느 함수에 붙어 있는지 찾으세요.</p>
+      <h3>따라 해보기</h3>
+      <ol class="steps">
+        <li><code>GET /health</code>를 실행해 <code>200 OK</code>와 <code>{"status":"ok"}</code>를 확인하세요.</li>
+        <li><code>GET /hello</code>를 추가하고 <code>{"message":"안녕하세요"}</code>를 반환하세요. Swagger를 새로고침하고 새 경로를 실행해 보세요.</li>
+      </ol>
+      <p class="check"><strong>완료 기준</strong> 요청한 URL, 실행된 함수, 응답으로 받은 JSON을 서로 연결해 설명할 수 있습니다.</p>
+    </section>
+
+    <section id="validation" class="lesson" aria-labelledby="validation-title">
+      <h2 class="lesson-title" id="validation-title"><span class="step">02</span> 요청값 검증하기</h2>
+      <div class="command"><code>uv run uvicorn lessons.step02_validation.main:app --reload</code></div>
+      <p class="intro"><code>lessons/step02_validation/main.py</code>를 열고 <code>task_id</code>는 경로, <code>verbose</code>와 <code>limit</code>은 쿼리, <code>TaskCreate</code>는 JSON 본문에서 들어오는 것을 확인하세요.</p>
+      <h3>요청과 응답 비교하기</h3>
+      <table class="http">
+        <thead><tr><th scope="col">Swagger에서 보낼 요청</th><th scope="col">확인할 결과</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /tasks/7?verbose=true</code></td><td><code>200</code>, ID 7과 <code>true</code></td></tr>
+          <tr><td><code>GET /tasks/0</code></td><td><code>422</code>, 경로의 <code>task_id</code> 오류</td></tr>
+          <tr><td><code>POST /tasks</code> <code>{"title":"  책 읽기  "}</code></td><td><code>200</code>, 앞뒤 공백 제거</td></tr>
+          <tr><td><code>POST /tasks</code> <code>{"title":"   "}</code></td><td><code>422</code>, 본문의 <code>title</code> 오류</td></tr>
+        </tbody>
+      </table>
+      <h3>직접 바꾸기</h3>
+      <p><code>limit</code>의 최댓값과 기본값을 10으로 바꾼 뒤 <code>GET /tasks?limit=10</code>과 <code>GET /tasks?limit=11</code>을 비교하세요.</p>
+      <p class="check"><strong>완료 기준</strong> <code>422</code> 응답의 <code>detail</code> 안에서 <code>loc</code>를 읽어 어느 입력이 잘못됐는지 찾을 수 있습니다.</p>
+    </section>
+
+    <section id="memory" class="lesson" aria-labelledby="memory-title">
+      <h2 class="lesson-title" id="memory-title"><span class="step">03</span> 메모리에서 할 일 관리하기</h2>
+      <div class="command"><code>uv run uvicorn lessons.step03_memory.main:app --reload</code></div>
+      <p class="intro"><code>lessons/step03_memory/main.py</code>에서 생성·조회·수정·삭제 요청이 <code>tasks</code> 딕셔너리를 어떻게 사용하는지 따라가세요.</p>
+      <h3>같은 ID로 요청 이어 보내기</h3>
+      <ol class="steps">
+        <li><code>POST /tasks</code>에 <code>{"title":"FastAPI 공부"}</code>를 보내고 <code>201</code> 응답의 <code>id</code>를 기록하세요.</li>
+        <li><code>GET /tasks/{id}</code>로 조회하고, <code>PATCH /tasks/{id}</code>에 <code>{"completed":true}</code>를 보내세요. <code>GET /tasks?completed=true</code>에서 그 항목을 찾으세요.</li>
+        <li><code>DELETE /tasks/{id}</code>의 <code>204</code>를 확인한 뒤 같은 ID를 조회해 <code>404</code>를 확인하세요. 여기서 <code>{id}</code>에는 실제 숫자를 넣습니다.</li>
+      </ol>
+      <p class="check"><strong>완료 기준</strong> 할 일을 하나 더 만들고 서버를 재시작한 뒤, <code>GET /tasks</code>가 빈 배열을 반환하는 이유를 설명할 수 있습니다.</p>
+    </section>
+
+    <section id="sqlite" class="lesson" aria-labelledby="sqlite-title">
+      <h2 class="lesson-title" id="sqlite-title"><span class="step">04</span> 같은 데이터를 SQLite에 저장하기</h2>
+      <div class="command"><code>uv run uvicorn lessons.step04_sqlite.main:app --reload</code></div>
+      <p class="intro"><code>lessons/step04_sqlite/router.py</code>의 <code>create_task</code>에서 시작하세요. <code>models.py</code>가 본문을 검증하고 <code>database.py</code>가 세션을 엽니다. <code>commit()</code>으로 저장한 후 <code>refresh()</code>로 DB가 부여한 ID를 포함해 저장된 값을 읽습니다.</p>
+      <h3>두 저장 방식 비교하기</h3>
+      <ol class="steps">
+        <li>3단계와 같은 POST 요청으로 할 일을 만들고 ID를 기록하세요.</li>
+        <li>같은 디렉터리에서 서버를 재시작하고 <code>GET /tasks/{id}</code>로 다시 조회하세요.</li>
+      </ol>
+      <p class="check"><strong>완료 기준</strong> 저장소 루트에서 <code>tasks.db</code>를 찾고, 메모리 실습과 달리 같은 ID가 조회되는 이유를 설명할 수 있습니다.</p>
+    </section>
+
+    <section id="testing" class="lesson" aria-labelledby="testing-title">
+      <h2 class="lesson-title" id="testing-title"><span class="step">05</span> 반복 요청을 테스트로 옮기기</h2>
+      <div class="command"><code>uv run python -m pytest</code></div>
+      <p class="intro">별도로 서버를 실행할 필요는 없습니다. <code>tests/test_tasks.py</code>의 <code>test_task_lifecycle</code>에서 <code>TestClient</code>가 보내는 요청과 그 아래 <code>assert</code>를 한 쌍씩 읽으세요. <code>tmp_path</code>로 테스트마다 별도의 DB 파일을 만듭니다.</p>
+      <h3>테스트 직접 추가하기</h3>
+      <ol class="steps">
+        <li><code>client.patch("/tasks/999", json={"completed": True})</code>가 <code>404</code>를 반환하는지 확인하는 테스트를 추가하세요.</li>
+        <li>기대 상태를 잠깐 <code>200</code>으로 바꿔 실패 메시지를 읽고, <code>404</code>로 되돌려 다시 실행하세요.</li>
+      </ol>
+      <p class="check"><strong>완료 기준</strong> 테스트가 실패했을 때 어떤 요청에서 기대한 값과 실제 값이 달랐는지 찾아낼 수 있습니다.</p>
+    </section>
+
+    <section id="review" class="review" aria-labelledby="review-title">
+      <h2 id="review-title">마지막 복습</h2>
+      <p>공백뿐인 제목을 보내는 요청과 이미 삭제한 ID를 조회하는 요청을 떠올려 보세요. 코드를 다시 열어 <strong>어디에서 422와 404가 결정되는지</strong> 각각 설명해 보세요.</p>
+    </section>
+  </main>
+</div>
+<p class="sr-only" role="status" id="copy-status"></p>
+<script>
+  const themeSelector = document.getElementById("theme");
+  themeSelector.value = themeRoot.dataset.theme ?? "system";
+  themeSelector.addEventListener("change", () => {
+    const theme = themeSelector.value;
+    const explicitTheme = themes.includes(theme);
+    if (explicitTheme) themeRoot.dataset.theme = theme;
+    else delete themeRoot.dataset.theme;
+
+    try {
+      if (explicitTheme) localStorage.setItem(themeKey, theme);
+      else localStorage.removeItem(themeKey);
+    } catch {
+      // The selected theme still applies for this page view.
+    }
+  });
+  themeSelector.closest(".theme-picker").hidden = false;
+
+  const copyStatus = document.getElementById("copy-status");
+  if (navigator.clipboard?.writeText) {
+    for (const command of document.querySelectorAll(".command")) {
+      const code = command.querySelector("code");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy";
+      button.textContent = "복사";
+      button.setAttribute("aria-label", "명령 복사: " + code.textContent);
+      let reset;
+      button.addEventListener("click", async () => {
+        clearTimeout(reset);
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.textContent = "복사됨";
+          copyStatus.textContent = "명령을 복사했습니다.";
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = "선택됨";
+          copyStatus.textContent = "명령을 선택했습니다. 복사 단축키를 사용하세요.";
+        }
+        reset = setTimeout(() => { button.textContent = "복사"; }, 1600);
+      });
+      command.append(button);
+    }
+  }
+</script>
+</body>
+</html>
